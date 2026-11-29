@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!pyproject.toml
+!authorities_etl/
+!authorities_etl/**
+!static/
+!static/authority/
+!static/authority/sourceData/
+!static/authority/sourceData/*.json
+!tests/
+!tests/**
+**/__pycache__
+**/*.pyc
+.env
+.env.*

@@ -1,0 +1,86 @@
+name: Build and publish container image
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: ["ldmax/**"]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: authorities-etl-${{ startsWith(github.ref, 'refs/tags/') && 'release' || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+
+      - name: Check release tag
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+        with:
+          platforms: amd64,arm64
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build and test both architectures
+        run: |
+          for ARCH in amd64 arm64; do
+            docker buildx build --platform "linux/$ARCH" --target test --build-arg VCS_REF="$GITHUB_SHA" --build-arg SOURCE_URL="https://github.com/$GITHUB_REPOSITORY" --output type=cacheonly .
+            docker buildx build --platform "linux/$ARCH" --target runtime --build-arg VCS_REF="$GITHUB_SHA" --build-arg SOURCE_URL="https://github.com/$GITHUB_REPOSITORY" --load -t "authorities-etl:$ARCH" .
+            docker run --rm --platform "linux/$ARCH" --network none --read-only --tmpfs /tmp --tmpfs /work/output:uid=10001,gid=0,mode=0770 \
+              --user 10001:0 --entrypoint python "authorities-etl:$ARCH" /app/container_smoke.py
+            docker run --rm --platform "linux/$ARCH" --network none --read-only --tmpfs /tmp --tmpfs /work/output:uid=50000,gid=0,mode=0770 \
+              --user 50000:0 --entrypoint python "authorities-etl:$ARCH" /app/container_smoke.py
+          done
+
+      - name: Publish to GHCR
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        shell: bash
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+          for TAG in "$GITHUB_REF_NAME" "sha-$GITHUB_SHA"; do
+            if docker buildx imagetools inspect "$IMAGE:$TAG" > /tmp/existing-tag 2>&1; then
+              echo "Refusing to overwrite immutable tag $TAG"; exit 1
+            elif ! grep -Eqi 'manifest unknown|not found' /tmp/existing-tag; then
+              cat /tmp/existing-tag; exit 1
+            fi
+          done
+          docker buildx build --platform linux/amd64,linux/arm64 --target runtime --build-arg VCS_REF="$GITHUB_SHA" --build-arg SOURCE_URL="https://github.com/$GITHUB_REPOSITORY" \
+            --push -t "$IMAGE:$GITHUB_REF_NAME" -t "$IMAGE:sha-$GITHUB_SHA" .
+          VERSION_DIGEST=$(docker buildx imagetools inspect "$IMAGE:$GITHUB_REF_NAME" --format '{{json .Manifest.Digest}}' | tr -d '"')
+          COMMIT_DIGEST=$(docker buildx imagetools inspect "$IMAGE:sha-$GITHUB_SHA" --format '{{json .Manifest.Digest}}' | tr -d '"')
+          test "$VERSION_DIGEST" = "$COMMIT_DIGEST"
+          docker buildx imagetools inspect "$IMAGE@$VERSION_DIGEST" --raw > /tmp/index.json
+          python -c 'import json; p={(m["platform"].get("os"),m["platform"].get("architecture")) for m in json.load(open("/tmp/index.json"))["manifests"]}; assert {("linux","amd64"),("linux","arm64")} <= p'
+          for ARCH in amd64 arm64; do
+            docker pull --platform "linux/$ARCH" "$IMAGE@$VERSION_DIGEST"
+            docker run --rm --platform "linux/$ARCH" --network none --read-only --tmpfs /tmp --tmpfs /work/output:uid=10001,gid=0,mode=0770 \
+              --entrypoint python "$IMAGE@$VERSION_DIGEST" /app/container_smoke.py
+          done
+          docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:sha-$GITHUB_SHA"
+          LATEST_DIGEST=$(docker buildx imagetools inspect "$IMAGE:latest" --format '{{json .Manifest.Digest}}' | tr -d '"')
+          test "$LATEST_DIGEST" = "$VERSION_DIGEST"
+          printf 'Published %s:%s and %s:latest.\n' "$IMAGE" "$GITHUB_REF_NAME" "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
