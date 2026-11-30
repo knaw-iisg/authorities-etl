@@ -4,7 +4,7 @@ The authority/person/organization/event/place/topic/period/form/title
 namespaces are the **exact same ones biblio-etl already mints** IRIs under
 (e.g. `person:176035` from a MARC 100 $0 `(NL-AMISG)176035` reference in a
 biblio record). That's the whole point of this pipeline: biblio-etl,
-archive-etl and findingaid-etl all mint locally-scoped authority IRIs with
+archive-marc-etl and archive-etl all mint locally-scoped authority IRIs with
 no name or sameAs of their own -- this pipeline is what actually populates
 those same IRIs with real data, closing that gap when the graphs are merged.
 """

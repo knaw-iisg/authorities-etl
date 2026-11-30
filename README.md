@@ -8,8 +8,8 @@ characterizing the data), but built fresh here with no code or structural
 dependency on that XSLT or its port -- see the field-mapping table below for
 where this deliberately differs.
 
-**Why this repo matters for the other three:** biblio-etl, archive-etl and
-findingaid-etl all mint locally-scoped authority IRIs
+**Why this repo matters for the other three:** biblio-etl, archive-marc-etl and
+archive-etl all mint locally-scoped authority IRIs
 (`https://iisg.amsterdam/authority/person/<id>`, `.../organization/<id>`,
 `.../place/<id>`, `.../topic/<id>`, `.../period/<id>`, `.../form/<id>`,
 `.../title/<id>`, `.../event/<id>`) with no name or `sameAs` of their own --
