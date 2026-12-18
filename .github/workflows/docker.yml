@@ -79,6 +79,7 @@ jobs:
             docker pull --platform "linux/$ARCH" "$IMAGE@$VERSION_DIGEST"
             docker run --rm --platform "linux/$ARCH" --network none --read-only --tmpfs /tmp --tmpfs /work/output:uid=10001,gid=0,mode=0770 \
               --entrypoint python "$IMAGE@$VERSION_DIGEST" /app/container_smoke.py
+            docker image rm "$IMAGE@$VERSION_DIGEST"
           done
           docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE:sha-$GITHUB_SHA"
           LATEST_DIGEST=$(docker buildx imagetools inspect "$IMAGE:latest" --format '{{json .Manifest.Digest}}' | tr -d '"')
