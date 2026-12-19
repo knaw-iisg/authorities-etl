@@ -13,6 +13,13 @@ from .sameas import apply_035
 
 _OAI_ID_PREFIX = "oai:socialhistoryservices.org:iish.evergreen.authority:"
 
+# The NDE Schema.org AP requires a language tag on sdo:name. Authority
+# headings carry no language information (008/08 is blank or uncoded; there
+# is no 040 $b or 377), and a personal, corporate or place name is seldom
+# "in" one language anyway. BCP 47 "und" (undetermined) satisfies the profile
+# without claiming a language. Used for sdo:alternateName too, for consistency.
+NAME_LANG = "und"
+
 
 def _control_number(marc_record: dict) -> str | None:
     for controlfield in as_array(marc_record.get("marc:controlfield")):
@@ -44,7 +51,7 @@ def process_record(record: dict, g: Graph) -> URIRef | None:
     g.add((subject, RDF.type, rdf_type))
     name = heading_name(heading)
     if name:
-        g.add((subject, SDO.name, Literal(name)))
+        g.add((subject, SDO.name, Literal(name, lang=NAME_LANG)))
 
     for datafield in datafields:
         tag = datafield.get("@tag")
@@ -56,7 +63,7 @@ def process_record(record: dict, g: Graph) -> URIRef | None:
                     continue
                 text = get_text(sub)
                 if text:
-                    g.add((subject, SDO.alternateName, Literal(text)))
+                    g.add((subject, SDO.alternateName, Literal(text, lang=NAME_LANG)))
 
     nde_ap.enrich(subject, record, g)
 
