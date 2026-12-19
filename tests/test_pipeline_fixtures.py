@@ -83,3 +83,15 @@ def test_nde_ap_dataset_link_and_typed_sd_date_published():
     dates = list(g.objects(item, SDO.sdDatePublished))
     assert dates
     assert dates[0].datatype == XSD.dateTime
+
+
+def test_names_are_tagged_language_undetermined():
+    """NDE-AP requires a language tag on sdo:name; headings have no language."""
+    values = []
+    for path in sorted(FIXTURES_DIR.glob("*.json")):
+        g = Graph()
+        item = process_record(load_fixture(path), g)
+        if item is not None:
+            values += list(g.objects(item, SDO.name)) + list(g.objects(item, SDO.alternateName))
+    assert values
+    assert {v.language for v in values} == {"und"}
