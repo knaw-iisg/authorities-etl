@@ -18,3 +18,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["authorities_etl*"]
+
+[tool.setuptools.package-data]
+"authorities_etl.place_match" = ["queries/*.rq"]

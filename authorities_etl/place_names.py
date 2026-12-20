@@ -111,7 +111,7 @@ def default_snapshot() -> Snapshot:
 
 def bare_name(heading: str) -> str:
     """'Frunze (Kirgizija) (Russia)' -> 'Frunze'; a trailing full stop is dropped."""
-    name = heading.strip().rstrip(".").strip()
+    name = re.sub(r"\)\.$", ")", heading.strip())
     while True:
         stripped = _QUALIFIER.sub("", name)
         if stripped == name or not stripped:

@@ -8,6 +8,7 @@ import pytest
 from rdflib import Graph, URIRef
 from rdflib.namespace import XSD, Namespace
 
+from authorities_etl import place_names
 from authorities_etl.fixtures import load_fixture
 from authorities_etl.pipeline import process_record
 
@@ -85,8 +86,12 @@ def test_nde_ap_dataset_link_and_typed_sd_date_published():
     assert dates[0].datatype == XSD.dateTime
 
 
-def test_names_are_tagged_language_undetermined():
-    """NDE-AP requires a language tag on sdo:name; headings have no language."""
+def test_names_are_tagged_language_undetermined(monkeypatch):
+    """NDE-AP requires a language tag on sdo:name; headings have no language.
+
+    Run without the static/places snapshot: names from Wikidata do carry a language
+    (see test_place_names_from_snapshot_are_tagged)."""
+    monkeypatch.setattr(place_names, "_default", place_names.Snapshot())
     values = []
     for path in sorted(FIXTURES_DIR.glob("*.json")):
         g = Graph()
@@ -95,3 +100,19 @@ def test_names_are_tagged_language_undetermined():
             values += list(g.objects(item, SDO.name)) + list(g.objects(item, SDO.alternateName))
     assert values
     assert {v.language for v in values} == {"und"}
+
+
+def test_place_names_from_snapshot_are_tagged():
+    """With the real snapshot, every place name still carries a language tag and at most
+    one sdo:name per tag (NDE's uniqueLang rule)."""
+    if not place_names.default_snapshot().active:
+        pytest.skip("no static/places snapshot")
+    for path in sorted(FIXTURES_DIR.glob("*.json")):
+        g = Graph()
+        item = process_record(load_fixture(path), g)
+        if item is None or "/authority/place/" not in str(item):
+            continue
+        names = list(g.objects(item, SDO.name))
+        assert all(n.language for n in names + list(g.objects(item, SDO.alternateName)))
+        tags = [n.language.lower() for n in names]
+        assert len(tags) == len(set(tags))

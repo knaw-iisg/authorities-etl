@@ -18,5 +18,14 @@ it reads only these files. Without them, place output stays as it was (heading a
 - `property`: `name-native` (a name in the place's own official language), `name-audience` (the
   nl/en name) or `alternateName`.
 
+Not every Wikidata alias is a name. The match script drops upper-case codes ("DE-NI", "NI"),
+lower-case codes of 1–3 letters ("ke", "nl"), flag emoji ("🇰🇪"), phone codes ("+256") and
+labelled codes ("003 (UN M.49 code)"). It keeps short names in mixed case ("Aix", "Bug", "Asd")
+and names with digits ("10e arrondissement de Paris").
+
+To regenerate both files: `python -m authorities_etl.place_match`. Lookups and fetched names are
+cached under `derived/` (gitignored), so a rerun after a rule change is quick; delete
+`derived/place-names-cache.json` to fetch fresh names from Wikidata.
+
 The naming rules and the meaning of the states are explained at
 <https://knaw-iisg.github.io/iisg-docs-metadata/reference/place-names/>.
