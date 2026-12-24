@@ -14,6 +14,8 @@ COPY authorities_etl ./authorities_etl
 # Preserve the CLI's source-relative fixture lookup; exclude legacy exports.
 COPY static/authority/sourceData/*.json ./static/authority/sourceData/
 COPY static/places/ ./static/places/
+# Archive-heading links and their PROV-O, added to every whole run.
+COPY static/archive-names/ ./static/archive-names/
 RUN python -m pip install --no-cache-dir -e . \
     && mkdir -p /work/output \
     && chown -R 10001:0 /work && chmod -R g=u /work

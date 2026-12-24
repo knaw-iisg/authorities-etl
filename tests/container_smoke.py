@@ -15,4 +15,10 @@ expected = Graph().parse(output / "default.ttl", format="turtle")
 assert len(actual) > 0
 assert isomorphic(expected, actual)
 assert URIRef("https://iisg.amsterdam/authority/topic/980") in set(actual.subjects())
-print(f"Offline runtime check passed: {len(actual)} RDF triples")
+# A whole run adds the archive-heading links from static/archive-names/;
+# without those files in the image it quietly adds none.
+SAME_AS = URIRef("https://schema.org/sameAs")
+archive_names = {s for s in actual.subjects(SAME_AS) if str(s).startswith("https://iisg.amsterdam/id/archive-name/")}
+assert len(archive_names) > 1000, f"only {len(archive_names)} archive-name headings with sameAs"
+assert (None, URIRef("http://www.w3.org/ns/prov#wasGeneratedBy"), None) in actual
+print(f"Offline runtime check passed: {len(actual)} RDF triples, {len(archive_names)} archive headings linked")
