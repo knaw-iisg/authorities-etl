@@ -87,6 +87,12 @@ class FakeLookups(match.Lookups):
             "search": {"Strikes": [["Q49776", "strike", ""]], "Labour conflicts": []},
         }
 
+    def search(self, text):  # never the network: CI runs these tests offline
+        return [tuple(x) for x in self.data["search"].get(text, [])]
+
+    def _by_property(self, prop, values):
+        return {v: self.data[prop].get(v, []) for v in values}
+
 
 PLACE_QIDS = {"567354": ("dominant", "Q55"), "567897": ("dominant", "Q55"), "98565": ("exact", "Q183"),
               "1": ("unclear", "")}
