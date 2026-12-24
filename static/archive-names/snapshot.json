@@ -1,0 +1,13 @@
+{
+  "extract": {
+    "ended": "2026-12-24T07:39:48+00:00",
+    "endpoint": "https://api.socialhistoryservices.org/solr/all/oai",
+    "set": "iish.archieven",
+    "metadataPrefix": "ead",
+    "records": 5561
+  },
+  "match": {
+    "started": "2026-12-24T08:05:43+00:00",
+    "ended": "2026-12-24T08:18:12+00:00"
+  }
+}

@@ -10,6 +10,7 @@ from pathlib import Path
 from rdflib import Graph
 
 from . import harvest
+from .archive_names import rdf as archive_names
 from .fixtures import load_fixture
 from .pipeline import process_record
 from .prefixes import DEFAULT_GRAPH, NAMESPACE_BINDINGS
@@ -26,17 +27,20 @@ def _iter_fixture_records(record_id: str | None):
         yield record
 
 
-def build_graph(records) -> Graph:
+def build_graph(records, *, with_archive_names: bool = True) -> Graph:
     g = Graph(identifier=DEFAULT_GRAPH)
     for prefix, ns in NAMESPACE_BINDINGS.items():
         g.bind(prefix, ns)
     for record in records:
         process_record(record, g)
+    if with_archive_names:
+        archive_names.apply(g)
     return g
 
 
 def stream_records(
     records, out_path: Path, *, batch_size: int, checkpoint_path: Path | None, resuming: bool = False,
+    with_archive_names: bool = True,
 ) -> tuple[int, int]:
     """Process records in bounded-memory batches, appending each batch's
     triples as N-Triples to ``out_path`` -- see biblio-etl's ``cli.py`` for
@@ -61,6 +65,10 @@ def stream_records(
                 batch = Graph()
                 print(f"... {total_records} records, {total_triples} triples", file=sys.stderr)
         total_triples += flush(batch, f)
+        if with_archive_names:
+            extra = Graph()
+            archive_names.apply(extra)
+            total_triples += flush(extra, f)
 
     if checkpoint_path and checkpoint_path.exists():
         checkpoint_path.unlink()
@@ -99,6 +107,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.limit:
         records = itertools.islice(records, args.limit)
+    # Archive-name links (static/archive-names/) are not tied to one record: only whole runs add them.
+    whole_run = not (args.record_id or args.limit)
 
     if args.stream:
         if not args.out:
@@ -106,12 +116,12 @@ def main(argv: list[str] | None = None) -> int:
         checkpoint_path = args.out.with_suffix(args.out.suffix + ".checkpoint") if args.source == "oai" else None
         total_records, total_triples = stream_records(
             records, args.out, batch_size=args.batch_size, checkpoint_path=checkpoint_path,
-            resuming=bool(args.resume_token),
+            resuming=bool(args.resume_token), with_archive_names=whole_run,
         )
         print(f"Wrote {total_triples} triples from {total_records} records to {args.out}", file=sys.stderr)
         return 0
 
-    g = build_graph(records)
+    g = build_graph(records, with_archive_names=whole_run)
 
     turtle = g.serialize(format="turtle")
     if args.out:
