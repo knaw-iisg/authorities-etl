@@ -62,6 +62,16 @@ at **https://kg.zijdeman.nl**) -- see
 `sdo:name` is not language-tagged: authority headings carry no reliable
 per-record language indicator.
 
+## Archive headings
+
+`authorities_etl/archive_names/` matches the persons, organisations, places, topics and forms
+linked to IISG's archives (EAD from ArchivesSpace) to IISG's own authorities, VIAF, Wikidata and
+AAT. Whole runs of the CLI add these links as `archive-name:<key>` resources, with PROV-O
+provenance per link. The same run writes `suggestions.csv`, a file for ArchivesSpace staff with
+the authority ids the catalogue could take over. The match is run by hand; the pipeline reads
+only the snapshot in `static/archive-names/`. That folder's README covers the files, the key and
+the provenance.
+
 ## Install
 
 ```bash

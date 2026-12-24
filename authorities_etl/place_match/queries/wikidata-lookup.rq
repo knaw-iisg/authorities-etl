@@ -1,0 +1,21 @@
+# Wikidata Query Service: find places whose label or alias equals one of the given names.
+# #NAMES# is replaced by language-tagged literals: every heading name in each matcher language.
+# Only items with coordinates (P625) that are an instance of a place-like class are kept:
+# human settlement, administrative territorial entity, region, body of water, landform,
+# country, historical region, state. The country's ISO 3166-1 code and the item's sitelink
+# count are returned for filtering and tie-breaking.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX wikibase: <http://wikiba.se/ontology#>
+
+SELECT ?label ?item ?iso ?sitelinks WHERE {
+  VALUES ?label { #NAMES# }
+  ?item rdfs:label|skos:altLabel ?label .
+  ?item wdt:P625 [] .
+  FILTER EXISTS { ?item wdt:P31/wdt:P279* ?cls .
+    VALUES ?cls { wd:Q486972 wd:Q56061 wd:Q82794 wd:Q15324 wd:Q271669 wd:Q6256 wd:Q1620908 wd:Q7275 } }
+  OPTIONAL { ?item wdt:P17 ?country . OPTIONAL { ?country wdt:P297|wdt:P361/wdt:P297 ?iso } }
+  OPTIONAL { ?item wikibase:sitelinks ?sitelinks }
+}

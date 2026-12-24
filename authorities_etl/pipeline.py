@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from rdflib import RDF, Graph, Literal, URIRef
 
-from . import nde_ap
+from . import nde_ap, place_names
 from .alternate_name import ALTERNATE_NAME_TAGS
 from .context import as_array, get_code, get_text, mint_id
 from .heading import HEADING_TAGS, find_heading, heading_name
@@ -65,6 +65,7 @@ def process_record(record: dict, g: Graph) -> URIRef | None:
                 if text:
                     g.add((subject, SDO.alternateName, Literal(text, lang=NAME_LANG)))
 
+    place_names.apply(subject, name, g)
     nde_ap.enrich(subject, record, g)
 
     return subject

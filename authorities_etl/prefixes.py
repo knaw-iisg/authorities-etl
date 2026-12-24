@@ -25,10 +25,13 @@ FORM = Namespace(AUTHORITY + "form/")
 TITLE = Namespace(AUTHORITY + "title/")
 
 DATASET = Namespace(ID + "dataset/")
+ARCHIVE_NAME = Namespace(ID + "archive-name/")  # headings in IISG's archives (archive_names)
 
 SDO = Namespace("https://schema.org/")
 VIAF = Namespace("http://viaf.org/viaf/")
 LOC_AUTHORITIES = Namespace("http://id.loc.gov/authorities/subjects/")
+WD = Namespace("http://www.wikidata.org/entity/")
+PROV = Namespace("http://www.w3.org/ns/prov#")
 
 DEFAULT_GRAPH = "https://iisg.amsterdam/graph/authority"
 
@@ -42,7 +45,10 @@ NAMESPACE_BINDINGS = {
     "form": FORM,
     "title": TITLE,
     "dataset": DATASET,
+    "archive-name": ARCHIVE_NAME,
     "sdo": SDO,
     "viaf": VIAF,
     "loc": LOC_AUTHORITIES,
+    "wd": WD,
+    "prov": PROV,
 }

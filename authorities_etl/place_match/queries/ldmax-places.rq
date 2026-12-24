@@ -1,0 +1,9 @@
+# LDMAX (https://sparql.ldmax.nl/iisg): every IISG place authority with its heading.
+# The result is the matcher's input, written as N-Triples lines
+# <https://iisg.amsterdam/authority/place/ID> <https://schema.org/name> "Heading (Qualifier)" .
+PREFIX schema: <https://schema.org/>
+
+SELECT ?place ?name WHERE {
+  ?place schema:name ?name .
+  FILTER(STRSTARTS(STR(?place), "https://iisg.amsterdam/authority/place/"))
+}

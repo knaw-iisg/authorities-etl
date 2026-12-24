@@ -1,0 +1,11 @@
+tag,heading,target,label,note
+genreform,Archival material,http://vocab.getty.edu/aat/300379505,archival materials,
+genreform,Books,http://vocab.getty.edu/aat/300028051,books,
+genreform,Drawings,http://vocab.getty.edu/aat/300033973,drawings (visual works),
+genreform,Ephemera,http://vocab.getty.edu/aat/300264821,printed ephemera,AAT has no plain 'ephemera'; check that IISG's ephemera are all printed
+genreform,Moving images,http://vocab.getty.edu/aat/300263857,moving images,
+genreform,Objects,http://vocab.getty.edu/aat/300311889,objects,check that the AAT scope fits IISG's use
+genreform,Photos,http://vocab.getty.edu/aat/300046300,photographs,
+genreform,Posters,http://vocab.getty.edu/aat/300027221,posters,
+genreform,Serials,http://vocab.getty.edu/aat/300026642,serials (publications),
+genreform,Sound documents,http://vocab.getty.edu/aat/300028633,sound recordings,

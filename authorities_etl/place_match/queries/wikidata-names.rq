@@ -1,0 +1,38 @@
+# Wikidata Query Service: the names of matched places in the languages the naming rules use.
+# #PAIRS# is replaced by (wd:Q… "lang") pairs: each item with its place languages (from
+# static/places/country-languages.csv), nl and en.
+# kind: label, alias, native (P1705 native label) or official (P1448 official name).
+# For P1705/P1448 the statement rank is returned, and for P1448 whether it has an end time
+# (P582), so the current official name can be told from a historical one. Their language
+# may carry a region or script subtag (zh-cn); it is matched on the primary subtag.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX p: <http://www.wikidata.org/prop/>
+PREFIX ps: <http://www.wikidata.org/prop/statement/>
+PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
+PREFIX wikibase: <http://wikiba.se/ontology#>
+
+# The VALUES block is repeated inside every UNION branch: a FILTER inside a branch only sees
+# variables bound in that branch, so a single VALUES outside the UNION would leave ?lang unbound.
+SELECT ?item ?lang ?kind ?value ?rank ?ended WHERE {
+  {
+    VALUES (?item ?lang) { #PAIRS# }
+    ?item rdfs:label ?value . FILTER(LANG(?value) = ?lang) BIND("label" AS ?kind)
+  } UNION {
+    VALUES (?item ?lang) { #PAIRS# }
+    ?item skos:altLabel ?value . FILTER(LANG(?value) = ?lang) BIND("alias" AS ?kind)
+  } UNION {
+    VALUES (?item ?lang) { #PAIRS# }
+    ?item p:P1705 ?st . ?st ps:P1705 ?value ; wikibase:rank ?rank .
+    FILTER(LANG(?value) = ?lang || STRSTARTS(LANG(?value), CONCAT(?lang, "-")))
+    BIND("native" AS ?kind)
+  } UNION {
+    VALUES (?item ?lang) { #PAIRS# }
+    ?item p:P1448 ?st . ?st ps:P1448 ?value ; wikibase:rank ?rank .
+    FILTER(LANG(?value) = ?lang || STRSTARTS(LANG(?value), CONCAT(?lang, "-")))
+    OPTIONAL { ?st pq:P582 ?end }
+    BIND(BOUND(?end) AS ?ended)
+    BIND("official" AS ?kind)
+  }
+}
